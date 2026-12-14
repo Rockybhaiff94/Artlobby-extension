@@ -22,7 +22,7 @@ toml = "1"
 url = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-sha2 = "0.10"
+sha2 = "0.11"
 zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "org.filmcraft.examples.hello-timeline",
+  "name": "Hello Timeline Inspector",
+  "version": "1.0.0",
+  "description": "Official example extension inspecting timeline sequences, media items, and caption tracks.",
+  "developer": {
+    "name": "FilmCraft SDK Examples",
+    "verified": true
+  },
+  "categories": ["workflow"],
+  "apiVersion": {
+    "min": "1.0.0"
+  },
+  "icon": "icon:code",
+  "entrypoints": {
+    "windows-x86_64": "bin/hello-timeline-ext.exe"
+  },
+  "permissions": [
+    { "kind": "uiPanel" },
+    { "kind": "timelineRead" },
+    { "kind": "mediaMetadataRead" },
+    { "kind": "captionsRead" },
+    { "kind": "notifications" },
+    { "kind": "eventsSubscribe" }
+  ],
+  "panels": [
+    {
+      "id": "inspector",
+      "title": "Timeline Inspector"
+    }
+  ],
+  "commands": [
+    {
+      "id": "summarize",
+      "title": "Summarize Active Timeline",
+      "description": "Returns a JSON summary of the open FilmCraft sequence."
+    }
+  ],
+  "features": [
+    "Reads active sequence metadata, frame rate, and playhead position",
+    "Lists project media items and caption track counts safely",
+    "Demonstrates FilmCraft Extension API v1.0 declarative panel & notifications"
+  ],
+  "license": "MIT"
+}

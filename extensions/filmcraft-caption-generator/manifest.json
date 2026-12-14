@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "com.filmcraft.caption-generator",
+  "name": "FilmCraft Caption Generator",
+  "version": "1.0.0",
+  "description": "AI-powered speech-to-caption generator built on Raunen (whisper.cpp CUDA/CPU & Faster-Whisper) with English, Hindi, Hinglish mixed-script support, 8 creator presets, interactive review panel, timeline sync, and SRT/WebVTT export.",
+  "developer": {
+    "name": "FilmCraft Extensions (Raunen Port)",
+    "url": "https://github.com/Zeyphers/raunen",
+    "verified": true
+  },
+  "categories": ["aiCaptioning"],
+  "apiVersion": {
+    "min": "1.0.0"
+  },
+  "icon": "icon:captions",
+  "entrypoints": {
+    "windows-x86_64": "bin/filmcraft-caption-generator.exe"
+  },
+  "permissions": [
+    { "kind": "uiPanel" },
+    { "kind": "timelineRead" },
+    { "kind": "mediaMetadataRead" },
+    { "kind": "audioExtract" },
+    { "kind": "captionsRead" },
+    { "kind": "captionsWrite" },
+    { "kind": "exportRead" },
+    { "kind": "eventsSubscribe" },
+    { "kind": "commandsExecute" },
+    { "kind": "settingsReadWrite" },
+    { "kind": "notifications" },
+    { "kind": "filesystemScoped" },
+    {
+      "kind": "networkAccess",
+      "hosts": [
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "huggingface.co",
+        "cdn-lfs.huggingface.co",
+        "cas-bridge.xethub.hf.co",
+        "modelscope.cn"
+      ]
+    },
+    {
+      "kind": "processSpawn",
+      "binaries": [
+        "whisper-cli",
+        "whisper-cli.exe",
+        "main",
+        "main.exe",
+        "nvidia-smi",
+        "nvidia-smi.exe",
+        "faster-whisper-cli",
+        "faster-whisper-cli.exe",
+        "python",
+        "python3",
+        "python.exe"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "main",
+      "title": "AI Caption Generator",
+      "defaultOpen": true
+    }
+  ],
+  "commands": [
+    {
+      "id": "generateFromSelection",
+      "title": "Generate Captions from Selection",
+      "description": "Triggers AI transcription using current extension settings."
+    }
+  ],
+  "settings": [
+    {
+      "key": "backend",
+      "label": "Transcription Engine",
+      "kind": {
+        "choice": {
+          "options": ["whisper_cpp", "faster_whisper", "auto"]
+        }
+      },
+      "default": "auto",
+      "description": "Local speech-to-text backend: whisper.cpp (GPU CUDA / OpenBLAS / CPU) or Faster-Whisper CLI."
+    },
+    {
+      "key": "modelId",
+      "label": "Default Model",
+      "kind": {
+        "choice": {
+          "options": ["ggml-tiny.bin", "ggml-base.bin", "ggml-small.bin", "ggml-medium.bin", "ggml-large-v3-turbo.bin"]
+        }
+      },
+      "default": "ggml-small.bin",
+      "description": "Default Whisper GGML model filename inside the extension models directory."
+    },
+    {
+      "key": "customMirrorUrl",
+      "label": "Custom Model Mirror URL (optional)",
+      "kind": "text",
+      "default": "",
+      "description": "Optional base URL mirror for downloading GGML models instead of Hugging Face / ModelScope."
+    },
+    {
+      "key": "useMirrorFallback",
+      "label": "Enable Mirror Fallback",
+      "kind": "bool",
+      "default": true,
+      "description": "Automatically fall back from Hugging Face to ModelScope mirror if unreachable."
+    }
+  ],
+  "license": "MIT",
+  "features": [
+    "Local whisper.cpp (CUDA GPU / CPU) & Faster-Whisper transcription",
+    "English, Hindi (Devanagari & Roman), and mixed Hinglish support",
+    "Interactive cue review, split/merge, timestamp nudge & 8 creator presets",
+    "Frame-accurate timeline sync with single-undo insertion and SRT/WebVTT export"
+  ],
+  "homepage": "https://github.com/Zeyphers/raunen"
+}

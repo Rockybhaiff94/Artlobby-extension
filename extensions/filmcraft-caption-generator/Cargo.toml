@@ -1,0 +1,21 @@
+[package]
+name = "filmcraft-caption-generator"
+description = "Raunen-based AI Caption Generator extension for FilmCraft (English, Hindi, Hinglish, presets, GPU/CPU Whisper)"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.95"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+filmcraft-ext-sdk = { path = "../../sdk/filmcraft-ext-sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+ureq = "3"
+zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[workspace]

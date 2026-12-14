@@ -1,0 +1,74 @@
+//! Headless UI test of the community links: Help menu commands, the header Discord button, the
+//! About dialog and the Home (Import) screen.
+//!
+//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! `links-*.png` there; without it no GPU is needed.
+
+use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
+use filmcraft_ui_egui::links;
+use serde_json::json;
+
+driver!(Driver);
+
+impl Driver {
+    fn demo() -> Self {
+        Self::open(demo_session(), with_snapshots(builder()))
+    }
+    fn snapshot(&mut self, name: &str) {
+        save_snapshot(self, 2, &format!("links-{name}.png"));
+    }
+}
+
+#[test]
+fn community_links_everywhere() {
+    let mut d = Driver::demo();
+    // Help menu: every link is a command that reports the URL it opened.
+    for (id, _, url) in links::ALL {
+        let r = d.ok("engine.execute", json!({"command": id, "params": {}}));
+        assert_eq!(r["url"], json!(url), "{id}");
+    }
+    // Help menu rows (the menu model): each link row says the address it opens.
+    let menu = d.ok("ui.menu.list", json!({}));
+    let rows = menu.as_array().expect("the menu rows");
+    for (id, _, url) in links::ALL {
+        let row = rows.iter().find(|row| row["id"] == id).unwrap_or_else(|| panic!("Help menu lists {id}"));
+        assert_eq!(row["tooltip"], json!(url), "{id}'s row says its own address");
+    }
+    // Header: the Discord button is always there.
+    assert_eq!(d.ids("header.discord"), vec!["header.discord".to_string()]);
+    d.snapshot("header");
+    // About dialog (the framework's): the Discord button, then website, app page, GitHub, issues,
+    // read from its access tree by their visible labels.
+    d.ok("engine.execute", json!({"command": "app.about", "params": {}}));
+    d.frames(3);
+    {
+        use egui_kittest::kittest::Queryable as _;
+        for (label, url) in [
+            ("Join the ArtCraft Discord", links::DISCORD),
+            ("getartcraft.com", links::WEBSITE),
+            ("FilmCraft on getartcraft.com", links::APP_PAGE),
+            ("Source code on GitHub", links::GITHUB),
+            ("Report an issue", links::ISSUES),
+        ] {
+            d.harness.query_by_label(label).unwrap_or_else(|| panic!("About lists {label}")).click();
+            crate::support::step(&mut d.harness, |_| {});
+            let output = craft::ui::runtime::frame::take_output(&d.harness.ctx);
+            assert!(
+                output.opened.iter().any(|request| matches!(request, craft::ui::runtime::open::OpenRequest::Url { url: target, .. } if target == url)),
+                "{label} opens {url}"
+            );
+        }
+    }
+    d.snapshot("about");
+    d.ok("ui.key", json!({"key": "Escape"}));
+    d.frames(3);
+    assert!(d.harness.state().dialog.is_none(), "Escape closes About");
+    // Home: community links.
+    d.ok("engine.execute", json!({"command": "mode.home", "params": {}}));
+    d.frames(3);
+    let home = d.ids("home.link.");
+    for id in ["home.link.discord", "home.link.website", "home.link.appPage", "home.link.github"] {
+        assert!(home.iter().any(|a| a == id), "{id} in {home:?}");
+    }
+    d.snapshot("home");
+}

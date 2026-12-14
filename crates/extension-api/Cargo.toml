@@ -1,0 +1,17 @@
+[package]
+name = "filmcraft-extension-api"
+description = "Versioned manifest, permissions, declarative UI schema, and JSON-RPC protocol for FilmCraft extensions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+semver = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+toml = "1"

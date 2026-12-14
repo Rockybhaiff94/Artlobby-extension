@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.starter",
+  "name": "Starter Extension",
+  "version": "0.1.0",
+  "description": "Minimal template demonstrating native UI panels, timeline reading, and host notifications.",
+  "developer": {
+    "name": "Your Studio",
+    "verified": false
+  },
+  "categories": ["utility"],
+  "apiVersion": {
+    "min": "1.0.0"
+  },
+  "entrypoints": {
+    "windows-x86_64": "bin/my-filmcraft-extension.exe"
+  },
+  "permissions": [
+    { "kind": "uiPanel" },
+    { "kind": "timelineRead" },
+    { "kind": "notifications" }
+  ],
+  "panels": [
+    {
+      "id": "main",
+      "title": "Starter Extension"
+    }
+  ],
+  "license": "MIT"
+}

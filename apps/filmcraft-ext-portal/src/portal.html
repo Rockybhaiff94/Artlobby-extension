@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FilmCraft Developer Portal — Extension Publishing &amp; Review</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --surface: #181b22;
+      --border: #2a2f3a;
+      --text: #e6e9ef;
+      --muted: #98a2b3;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { padding: 18px 28px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    h1 { font-size: 1.15rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0 0 12px 0; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 4px; }
+    input, textarea { width: 100%; padding: 8px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+    button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #2d3340; }
+    button.danger { background: var(--bad); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; background: var(--bg); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: #262c38; }
+    .passed { color: var(--ok); }
+    .warning { color: var(--warn); }
+    .failed { color: var(--bad); }
+    pre { overflow-x: auto; background: var(--bg); padding: 10px; border-radius: 6px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FilmCraft Extension Developer Portal</h1>
+      <div id="userStatus" style="font-size:0.85rem;color:var(--muted);">Not signed in</div>
+    </div>
+    <div class="row">
+      <button class="secondary" onclick="refreshPublicCatalog()">Refresh Public Catalog</button>
+      <button class="secondary" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. Developer Authentication</h2>
+      <label>Username</label><input id="username" placeholder="alice-dev" />
+      <label>Display Name (Registration)</label><input id="displayName" placeholder="Alice Studio" />
+      <label>Email (Registration)</label><input id="email" placeholder="dev@example.com" />
+      <label>Website URL (HTTPS)</label><input id="website" placeholder="https://example.com" />
+      <label>Password (min 8 chars)</label><input id="password" type="password" />
+      <div class="row">
+        <button onclick="login()">Sign In</button>
+        <button class="secondary" onclick="registerDev()">Register Developer</button>
+      </div>
+      <div id="authMsg" style="margin-top:8px;font-size:0.85rem;"></div>
+    </section>
+
+    <section>
+      <h2>2. Upload &amp; Submit Extension (.fcex)</h2>
+      <label>Select Packaged Extension (.fcex)</label>
+      <input id="fcexFile" type="file" accept=".fcex" />
+      <label>Release Changelog</label>
+      <textarea id="changelog" rows="3" placeholder="What changed in this release?"></textarea>
+      <button onclick="uploadDraft()">Upload Draft &amp; Run Security Checks</button>
+      <div id="uploadMsg" style="margin-top:8px;font-size:0.85rem;"></div>
+    </section>
+
+    <section style="grid-column: 1 / -1;">
+      <div class="row" style="justify-content: space-between;">
+        <h2>3. My Submissions (Draft → Submitted → Approved → Published)</h2>
+        <button class="secondary" onclick="loadMySubmissions()">Reload My Submissions</button>
+      </div>
+      <div id="mySubmissions"></div>
+    </section>
+
+    <section id="adminSection" style="grid-column: 1 / -1; display:none;">
+      <div class="row" style="justify-content: space-between;">
+        <h2>4. Reviewer &amp; Admin Verification Queue</h2>
+        <button class="secondary" onclick="loadReviewQueue()">Reload Review Queue</button>
+      </div>
+      <div id="reviewQueue"></div>
+    </section>
+
+    <section style="grid-column: 1 / -1;">
+      <h2>5. Approved Public Desktop Marketplace Catalog (<code>/api/marketplace/catalog.json</code>)</h2>
+      <pre id="catalogJson">Loading…</pre>
+    </section>
+  </main>
+
+  <script>
+    let token = localStorage.getItem('fc_portal_token') || '';
+    let account = null;
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function setAuthUi() {
+      const status = document.getElementById('userStatus');
+      const adminSec = document.getElementById('adminSection');
+      if (account) {
+        status.textContent = `Signed in as ${account.displayName} (@${account.username}) · Role: ${account.role}`;
+        adminSec.style.display = account.role === 'admin' ? 'block' : 'none';
+      } else {
+        status.textContent = 'Not signed in';
+        adminSec.style.display = 'none';
+      }
+    }
+
+    function logout() {
+      token = ''; account = null;
+      localStorage.removeItem('fc_portal_token');
+      setAuthUi();
+      document.getElementById('mySubmissions').innerHTML = '';
+    }
+
+    async function registerDev() {
+      const msg = document.getElementById('authMsg');
+      try {
+        await api('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            displayName: document.getElementById('displayName').value,
+            email: document.getElementById('email').value,
+            website: document.getElementById('website').value || null,
+            password: document.getElementById('password').value,
+          }),
+        });
+        msg.textContent = 'Registered! Signing in…';
+        await login();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    async function login() {
+      const msg = document.getElementById('authMsg');
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            usernameOrEmail: document.getElementById('username').value || document.getElementById('email').value,
+            password: document.getElementById('password').value,
+          }),
+        });
+        token = res.token; account = res.account;
+        localStorage.setItem('fc_portal_token', token);
+        setAuthUi();
+        msg.textContent = 'Signed in.';
+        await loadMySubmissions();
+        if (account.role === 'admin') await loadReviewQueue();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    async function uploadDraft() {
+      const msg = document.getElementById('uploadMsg');
+      const fileInput = document.getElementById('fcexFile');
+      if (!fileInput.files.length) { msg.textContent = 'Choose a .fcex file first.'; return; }
+      try {
+        const buf = new Uint8Array(await fileInput.files[0].arrayBuffer());
+        await api('/api/submissions/draft', {
+          method: 'POST',
+          body: JSON.stringify({
+            fcexBase64: bytesToBase64(buf),
+            changelog: document.getElementById('changelog').value,
+          }),
+        });
+        msg.textContent = 'Uploaded Draft and ran verification checks.';
+        await loadMySubmissions();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    async function submitForReview(id) {
+      await api(`/api/submissions/${encodeURIComponent(id)}/submit`, { method: 'POST', body: '{}' });
+      await loadMySubmissions();
+    }
+
+    async function publishApproved(id) {
+      await api(`/api/submissions/${encodeURIComponent(id)}/publish`, { method: 'POST', body: '{}' });
+      await loadMySubmissions();
+      await refreshPublicCatalog();
+    }
+
+    async function adminApprove(id) {
+      await api(`/api/admin/submissions/${encodeURIComponent(id)}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ verifiedDeveloper: true }),
+      });
+      await loadReviewQueue();
+      await loadMySubmissions();
+    }
+
+    async function adminReject(id) {
+      const reason = prompt('Rejection reason for the developer:');
+      if (!reason) return;
+      await api(`/api/admin/submissions/${encodeURIComponent(id)}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+      await loadReviewQueue();
+      await loadMySubmissions();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderChecks(v) {
+      if (!v) return '';
+      return v.checks.map(c => `<div class="${esc(c.status)}">[${esc(c.stage)}] ${esc(c.status.toUpperCase())}: ${esc(c.message)}</div>`).join('');
+    }
+
+    async function loadMySubmissions() {
+      if (!token) return;
+      const list = await api('/api/submissions/mine');
+      document.getElementById('mySubmissions').innerHTML = list.map(s => `
+        <div class="card">
+          <div><strong>${esc(s.name)}</strong> (<code>${esc(s.extensionId)}</code> v${esc(s.version)}) <span class="badge">${esc(s.status)}</span></div>
+          ${s.rejectionReason ? `<div class="failed">Rejection reason: ${esc(s.rejectionReason)}</div>` : ''}
+          <div style="margin-top:6px;font-size:0.82rem;">${renderChecks(s.validation)}</div>
+          <div class="row">
+            ${(s.status === 'draft' || s.status === 'rejected') ? `<button onclick="submitForReview('${esc(s.id)}')">Submit for Review</button>` : ''}
+            ${s.status === 'approved' ? `<button onclick="publishApproved('${esc(s.id)}')">Publish to Marketplace</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<p>No submissions yet.</p>';
+    }
+
+    async function loadReviewQueue() {
+      if (!token || !account || account.role !== 'admin') return;
+      const list = await api('/api/admin/queue');
+      document.getElementById('reviewQueue').innerHTML = list.map(s => `
+        <div class="card">
+          <div><strong>${esc(s.name)}</strong> v${esc(s.version)} by @${esc(s.developerUsername)} <span class="badge">${esc(s.status)}</span></div>
+          <div style="margin-top:6px;font-size:0.82rem;">${renderChecks(s.validation)}</div>
+          <div class="row">
+            <button onclick="adminApprove('${esc(s.id)}')">Approve &amp; Verify</button>
+            <button class="danger" onclick="adminReject('${esc(s.id)}')">Reject</button>
+          </div>
+        </div>
+      `).join('') || '<p>Review queue is empty.</p>';
+    }
+
+    async function refreshPublicCatalog() {
+      const cat = await api('/api/marketplace/catalog.json');
+      document.getElementById('catalogJson').textContent = JSON.stringify(cat, null, 2);
+    }
+
+    (async () => {
+      if (token) {
+        try {
+          account = await api('/api/auth/me');
+          setAuthUi();
+          await loadMySubmissions();
+          if (account.role === 'admin') await loadReviewQueue();
+        } catch { logout(); }
+      }
+      await refreshPublicCatalog();
+    })();
+  </script>
+</body>
+</html>

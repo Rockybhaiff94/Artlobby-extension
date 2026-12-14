@@ -1,0 +1,18 @@
+[package]
+name = "filmcraft-ext-sdk"
+description = "Official third-party SDK for building out-of-process FilmCraft extensions in Rust"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.95"
+
+[dependencies]
+filmcraft-extension-api = { path = "../../crates/extension-api" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[workspace]

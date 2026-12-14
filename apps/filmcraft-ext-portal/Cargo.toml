@@ -1,0 +1,19 @@
+[package]
+name = "filmcraft-ext-portal"
+description = "Official FilmCraft Extension Developer Portal, Automated Security Verification, and Marketplace Approval Server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+filmcraft-extension-api = { workspace = true }
+filmcraft-extensions = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

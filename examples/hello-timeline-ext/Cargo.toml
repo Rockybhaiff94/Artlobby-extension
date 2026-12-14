@@ -1,0 +1,11 @@
+[package]
+name = "hello-timeline-ext"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+filmcraft-ext-sdk = { path = "../../sdk/filmcraft-ext-sdk" }
+serde_json = "1"
+
+[workspace]

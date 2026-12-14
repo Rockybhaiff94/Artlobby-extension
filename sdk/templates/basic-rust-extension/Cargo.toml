@@ -1,0 +1,11 @@
+[package]
+name = "my-filmcraft-extension"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+filmcraft-ext-sdk = { path = "../../filmcraft-ext-sdk" }
+serde_json = "1"
+
+[workspace]
